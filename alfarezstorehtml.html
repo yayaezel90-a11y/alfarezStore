@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>ALFAREZ STORE - Premium Cheat Reseller</title>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: radial-gradient(ellipse at 20% 30%, #0a0f1a, #020408); color: #eef5ff; padding: 24px; min-height: 100vh; }
+        .container { max-width: 1600px; margin: 0 auto; }
+        
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes glowPulse { 0% { box-shadow: 0 0 5px rgba(0,255,136,0.3); } 100% { box-shadow: 0 0 25px rgba(0,255,136,0.7); } }
+        
+        .card { background: rgba(12, 18, 32, 0.85); backdrop-filter: blur(16px); border-radius: 32px; padding: 28px; margin-bottom: 28px; border: 1px solid rgba(0, 255, 136, 0.25); animation: fadeInUp 0.4s ease-out; transition: all 0.3s; }
+        .card:hover { border-color: rgba(0, 255, 136, 0.5); }
+        
+        button { background: linear-gradient(135deg, #00ff88, #00cc66); color: #000; border: none; padding: 10px 24px; border-radius: 40px; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.2s; margin: 5px; }
+        button:hover { transform: scale(1.02); box-shadow: 0 4px 12px rgba(0,255,136,0.3); }
+        .btn-danger { background: linear-gradient(135deg, #ff3366, #cc0044); color: white; }
+        .btn-warning { background: linear-gradient(135deg, #ffaa33, #ff8800); color: white; }
+        
+        input, select { background: #0f1522; border: 1px solid #2a3448; padding: 12px 18px; border-radius: 24px; color: white; width: 100%; margin: 8px 0; font-size: 14px; }
+        input:focus { border-color: #00ff88; outline: none; }
+        
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 24px; }
+        .grid-2col { display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 24px; }
+        
+        .cheat-card { background: linear-gradient(145deg, #0f1625, #090e18); border-radius: 28px; overflow: hidden; border: 1px solid #2a3a4a; transition: all 0.3s ease; cursor: pointer; }
+        .cheat-card:hover { border-color: #00ff88; transform: translateY(-4px); }
+        .cheat-header { background: rgba(0, 255, 136, 0.1); padding: 20px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+        .cheat-header-left { display: flex; align-items: center; gap: 12px; }
+        .cheat-body { max-height: 0; overflow: hidden; transition: max-height 0.45s cubic-bezier(0.4, 0, 0.2, 1); }
+        .cheat-card.active .cheat-body { max-height: 450px; }
+        .cheat-body-inner { padding: 20px; border-top: 1px solid #1e2a3a; }
+        .duration-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #1e2a3a; }
+        .duration-item:last-child { border-bottom: none; }
+        .price { font-size: 20px; font-weight: 800; color: #00ff88; }
+        
+        .user-menu-wrapper { position: relative; }
+        .user-menu-btn { background: rgba(0,255,136,0.15); border-radius: 50%; width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s; }
+        .user-menu-btn:hover { background: rgba(0,255,136,0.35); transform: rotate(90deg); }
+        .user-dropdown { position: absolute; top: 50px; left: 0; background: rgba(15, 22, 37, 0.98); backdrop-filter: blur(12px); border-radius: 24px; padding: 10px; z-index: 200; border: 1px solid #00ff88; display: none; min-width: 200px; }
+        .user-dropdown a { display: block; padding: 12px 20px; color: white; text-decoration: none; border-radius: 16px; transition: 0.2s; font-size: 13px; }
+        .user-dropdown a:hover { background: #00ff8822; transform: translateX(5px); }
+        .user-dropdown i { width: 24px; margin-right: 10px; color: #00ff88; }
+        
+        .navbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; position: relative; }
+        .balance-badge { background: linear-gradient(135deg, #00ff88, #00cc66); color: #000; padding: 8px 22px; border-radius: 40px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; animation: glowPulse 2s infinite alternate; }
+        .topup-btn { background: linear-gradient(135deg, #ff8800, #ff5500); color: white; }
+        .admin-badge { background: linear-gradient(135deg, #ff3366, #cc0044); padding: 4px 14px; border-radius: 40px; font-size: 11px; margin-left: 10px; }
+        
+        .admin-menu-wrapper { position: fixed; top: 30px; right: 30px; z-index: 1000; }
+        .admin-menu-btn { background: linear-gradient(135deg, #1a2a3a, #0f1a25); border: 1px solid rgba(0,255,136,0.4); border-radius: 50px; padding: 12px 28px; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 12px; }
+        .admin-menu-btn:hover { background: linear-gradient(135deg, #00ff8822, #00cc6622); border-color: #00ff88; transform: translateY(-2px); }
+        .admin-menu-btn i { font-size: 18px; color: #00ff88; }
+        .admin-menu-btn span { font-size: 14px; font-weight: 700; background: linear-gradient(135deg, #00ff88, #00cc66); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .admin-dropdown { position: absolute; top: 55px; right: 0; background: rgba(15, 22, 37, 0.98); backdrop-filter: blur(12px); border-radius: 28px; padding: 12px; z-index: 200; border: 1px solid #00ff88; display: none; min-width: 250px; }
+        .admin-dropdown a { display: block; padding: 12px 20px; color: white; text-decoration: none; border-radius: 18px; transition: 0.2s; margin: 4px 0; }
+        .admin-dropdown a:hover { background: #00ff8822; transform: translateX(5px); color: #00ff88; }
+        .admin-dropdown i { width: 28px; margin-right: 12px; color: #00ff88; }
+        
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.97); display: flex; align-items: center; justify-content: center; z-index: 1000; animation: fadeInUp 0.3s ease; }
+        .modal-content { background: #0f1625; max-width: 700px; width: 90%; border-radius: 40px; padding: 28px; border: 1px solid #00ff88; max-height: 85vh; overflow-y: auto; }
+        
+        .payment-option { background: #0a101c; border-radius: 24px; padding: 15px; margin: 10px 0; cursor: pointer; border: 1px solid #2a3448; display: flex; align-items: center; gap: 15px; }
+        .payment-option.selected { border-color: #00ff88; background: #00ff8815; }
+        
+        .admin-table { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: rgba(0,255,136,0.08); padding: 14px 12px; text-align: left; font-weight: 700; color: #00ff88; }
+        td { padding: 12px 12px; border-bottom: 1px solid #1e2a3a; }
+        .status-pending { color: #ffaa33; background: #ffaa3310; padding: 4px 12px; border-radius: 20px; display: inline-block; font-size: 12px; }
+        .status-approved { color: #00ff88; background: #00ff8810; padding: 4px 12px; border-radius: 20px; display: inline-block; font-size: 12px; }
+        
+        .admin-stats { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; }
+        .stat-card { background: linear-gradient(145deg, #0f1625, #090e18); border-radius: 24px; padding: 16px 24px; border: 1px solid rgba(0,255,136,0.2); text-align: center; }
+        .stat-number { font-size: 28px; font-weight: 800; color: #00ff88; }
+        
+        .key-item { background: #0a101c; border-radius: 18px; padding: 12px 16px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border: 1px solid #2a3448; }
+        .key-code { font-family: monospace; font-size: 16px; font-weight: bold; color: #00ff88; background: #00000030; padding: 6px 14px; border-radius: 14px; }
+        .copy-btn { background: #1e2a3a; padding: 6px 14px; font-size: 12px; }
+        .timestamp { font-size: 10px; color: #888; margin-top: 4px; }
+        
+        .auth-toggle { display: flex; gap: 16px; justify-content: center; margin-bottom: 24px; }
+        .auth-toggle span { cursor: pointer; padding: 10px 28px; border-radius: 40px; font-weight: 600; background: #0a101c; }
+        .auth-toggle .active { background: #00ff88; color: #000; }
+        .auth-panel { display: none; }
+        .auth-panel.active { display: block; animation: fadeInUp 0.3s ease; }
+        
+        .back-btn { background: #1e2a3a; color: white; margin-top: 16px; }
+        .transaction-item { background: #0a101c; border-radius: 18px; padding: 12px; margin: 8px 0; cursor: pointer; border: 1px solid #2a3448; transition: 0.2s; }
+        .transaction-item:hover { border-color: #00ff88; background: #00ff8810; }
+        
+        .wishlist-btn { background: none; border: none; color: #888; font-size: 18px; cursor: pointer; transition: 0.2s; }
+        .wishlist-btn.active { color: #ff3366; }
+        
+        .notification { position: fixed; bottom: 20px; right: 20px; background: #00ff88; color: #000; padding: 12px 24px; border-radius: 50px; font-weight: bold; z-index: 1100; animation: fadeInUp 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        
+        @media (max-width: 760px) { .grid, .grid-2col { grid-template-columns: 1fr; } body { padding: 16px; } .admin-menu-btn { padding: 8px 18px; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div id="navbar"></div>
+    <div id="mainContent" style="text-align:center; padding:80px;"><i class="fas fa-crown" style="font-size:45px; color:#00ff88;"></i><br>Loading ALFAREZ STORE...</div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyCK6nJVhZsKyCsZTA8WTHd6GrMWLhre4x8",
+        authDomain: "alfarez-store.firebaseapp.com",
+        databaseURL: "https://alfarez-store-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "alfarez-store",
+        storageBucket: "alfarez-store.firebasestorage.app",
+        messagingSenderId: "6597679144",
+        appId: "1:6597679144:web:1ed2f007ae082033157d1d"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    
+    let currentUser = null;
+    let selectedPayment = null;
+    let currentAdminSection = 'dashboard';
+    
+    let CHEATS = {
+        "Drip (ANDROID)": { "1day": 25000, "3day": 35000, "7day": 70000, "15day": 125000, "30day": 220000 },
+        "HG (ANDROID)": { "1day": 30000, "3day": 50000, "7day": 80000, "15day": 135000, "30day": 260000 },
+        "Flourite (IPHONE)": { "1day": 50000, "7day": 150000, "30day": 380000 }
+    };
+    
+    const PAYMENTS = { "GoPay": { number: "087760337535", icon: "fa-wallet" }, "Dana": { number: "087760337535", icon: "fa-mobile-alt" } };
+    
+    async function initDB() {
+        const snap = await db.ref('users').once('value');
+        if (!snap.exists()) await db.ref('users/alfarez').set({ username: 'alfarez', password: '301123', balance: 9999999, role: 'admin' });
+        const cheatSnap = await db.ref('cheat_prices').once('value');
+        if (!cheatSnap.exists()) await db.ref('cheat_prices').set(CHEATS);
+        else CHEATS = cheatSnap.val();
+    }
+    
+    async function refreshBalance() {
+        if (!currentUser) return 0;
+        const snap = await db.ref(`users/${currentUser.username}`).once('value');
+        if (snap.val()) currentUser.balance = snap.val().balance || 0;
+        return currentUser.balance;
+    }
+    
+    function showNotification(msg) {
+        const notif = document.createElement('div');
+        notif.className = 'notification';
+        notif.innerHTML = `<i class="fas fa-check-circle"></i> ${msg}`;
+        document.body.appendChild(notif);
+        setTimeout(() => notif.remove(), 3000);
+    }
+    
+    async function renderNavbar() {
+        const navDiv = document.getElementById('navbar');
+        if (currentUser) {
+            await refreshBalance();
+            navDiv.innerHTML = `
+                <div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 16px 24px;">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        ${currentUser.role !== 'admin' ? `
+                        <div class="user-menu-wrapper">
+                            <div class="user-menu-btn" onclick="toggleUserMenu()"><i class="fas fa-ellipsis-v" style="font-size:20px;"></i></div>
+                            <div id="userDropdown" class="user-dropdown">
+                                <a href="#" onclick="showMyKeys(); return false;"><i class="fas fa-key"></i> Key Saya</a>
+                                <a href="#" onclick="showHistory(); return false;"><i class="fas fa-history"></i> Riwayat</a>
+                                <a href="#" onclick="showWishlist(); return false;"><i class="fas fa-heart"></i> Wishlist</a>
+                            </div>
+                        </div>
+                        ` : ''}
+                        <div><i class="fas fa-crown" style="color:#00ff88;"></i> <strong style="font-size:20px;">ALFAREZ STORE</strong> <span style="font-size:12px;">${currentUser.username} ${currentUser.role === 'admin' ? '<span class="admin-badge">ADMIN</span>' : ''}</span></div>
+                    </div>
+                    <div><span class="balance-badge"><i class="fas fa-coins"></i> Rp ${(currentUser.balance || 0).toLocaleString()}</span></div>
+                    <div><button class="topup-btn" onclick="showTopupPage()"><i class="fas fa-wallet"></i> Topup</button><button onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button></div>
+                </div>
+            `;
+        } else {
+            navDiv.innerHTML = `<div class="card" style="text-align:center; padding:24px;"><i class="fas fa-crown" style="font-size:40px; color:#00ff88;"></i> <strong style="font-size:24px;">ALFAREZ STORE</strong><br><span style="font-size:13px;">Drip • HG • Flourite | Official Reseller</span></div>`;
+        }
+    }
+    
+    window.toggleUserMenu = function() {
+        const menu = document.getElementById('userDropdown');
+        if (menu) menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    };
+    
+    window.showWishlist = async function() {
+        const wishlistSnap = await db.ref(`wishlist/${currentUser.username}`).once('value');
+        const items = wishlistSnap.val() || [];
+        if (items.length === 0) {
+            alert("Wishlist kamu kosong. Klik icon ❤️ di cheat untuk menambah ke wishlist!");
+            return;
+        }
+        let html = `<div class="modal" id="wishlistModal"><div class="modal-content"><h2><i class="fas fa-heart" style="color:#ff3366;"></i> Wishlist Saya</h2>`;
+        items.forEach(item => {
+            html += `<div class="key-item"><div><strong>${item.product}</strong> - ${item.duration}<br>Harga: Rp ${item.price.toLocaleString()}</div><button onclick="buyFromWishlist('${item.product}', '${item.duration}', ${item.price})" style="background:#00ff88;">Beli Sekarang</button></div>`;
+        });
+        html += `<button class="back-btn" onclick="closeModalAndBack()">Tutup</button></div></div>`;
+        document.body.insertAdjacentHTML('beforeend', html);
+        document.getElementById('userDropdown').style.display = 'none';
+    };
+    
+    window.buyFromWishlist = function(product, duration, price) {
+        closeModalAndBack();
+        setTimeout(() => showBuyForm(product, duration, price), 100);
+    };
+    
+    window.toggleWishlist = async function(product, duration, price, btn) {
+        const wishlistRef = db.ref(`wishlist/${currentUser.username}`);
+        const snap = await wishlistRef.once('value');
+        let items = snap.val() || [];
+        const exists = items.some(i => i.product === product && i.duration === duration);
+        if (exists) {
+            items = items.filter(i => !(i.product === product && i.duration === duration));
+            showNotification("Dihapus dari wishlist ❤️");
+            btn.classList.remove('active');
+        } else {
+            items.push({ product, duration, price });
+            showNotification("Ditambahkan ke wishlist ❤️");
+            btn.classList.add('active');
+        }
+        await wishlistRef.set(items);
+    };
+    
+    // Admin Menu
+    function renderAdminMenuButton() {
+        if (!currentUser || currentUser.role !== 'admin') return '';
+        return `
+            <div class="admin-menu-wrapper">
+                <div class="admin-menu-btn" onclick="toggleAdminDropdown()">
+                    <i class="fas fa-cog"></i>
+                    <span>ADMIN MENU</span>
+                    <i class="fas fa-chevron-down" style="font-size:12px;"></i>
+                </div>
+                <div id="adminDropdown" class="admin-dropdown">
+                    <a href="#" onclick="switchAdminSection('dashboard'); return false;"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                    <a href="#" onclick="switchAdminSection('sendkey'); return false;"><i class="fas fa-key"></i> Kirim Key</a>
+                    <a href="#" onclick="switchAdminSection('topup'); return false;"><i class="fas fa-wallet"></i> Request Topup</a>
+                    <a href="#" onclick="switchAdminSection('purchases'); return false;"><i class="fas fa-shopping-cart"></i> Pembelian Cheat</a>
+                    <a href="#" onclick="switchAdminSection('prices'); return false;"><i class="fas fa-dollar-sign"></i> Setting Harga</a>
+                    <a href="#" onclick="switchAdminSection('balance'); return false;"><i class="fas fa-coins"></i> Setting Saldo</a>
+                    <a href="#" onclick="switchAdminSection('history'); return false;"><i class="fas fa-history"></i> Riwayat</a>
+                </div>
+            </div>
+        `;
+    }
+    
+    window.toggleAdminDropdown = function() { const menu = document.getElementById('adminDropdown'); if (menu) menu.style.display = menu.style.display === 'block' ? 'none' : 'block'; };
+    window.switchAdminSection = function(section) { currentAdminSection = section; document.getElementById('adminDropdown').style.display = 'none'; renderAdminDashboard(); };
+    
+    async function renderAdminDashboard() {
+        const users = (await db.ref('users').once('value')).val() || {};
+        const purchases = []; 
+        const purchasesSnap = await db.ref('purchases').once('value');
+        purchasesSnap.forEach(child => purchases.push({ id: child.key, ...child.val() }));
+        
+        const transactions = []; 
+        const transSnap = await db.ref('transactions').once('value');
+        transSnap.forEach(child => transactions.push({ id: child.key, ...child.val() }));
+        
+        const pendingTopups = transactions.filter(t => t.status === 'pending');
+        const pendingPurchases = purchases.filter(p => p.status === 'pending');
+        const allPurchases = [...purchases].sort((a,b)=> (b.created_at||'').localeCompare(a.created_at||''));
+        
+        let content = '';
+        
+        if (currentAdminSection === 'dashboard') {
+            content = `
+                <div class="admin-stats">
+                    <div class="stat-card"><div class="stat-number">${Object.keys(users).length}</div><div>Users</div></div>
+                    <div class="stat-card"><div class="stat-number">${pendingTopups.length}</div><div>Topup</div></div>
+                    <div class="stat-card"><div class="stat-number">${pendingPurchases.length}</div><div>Order</div></div>
+                    <div class="stat-card"><div class="stat-number">${purchases.filter(p => p.status === 'approved').length}</div><div>Selesai</div></div>
+                </div>
+                <div class="grid-2col">
+                    <div class="card"><h3>📊 Statistik</h3><p>Total User: ${Object.keys(users).length}<br>Pending Topup: ${pendingTopups.length}<br>Pending Order: ${pendingPurchases.length}</p></div>
+                    <div class="card"><h3>⚡ Quick Access</h3><p>Gunakan tombol <strong style="color:#00ff88;">ADMIN MENU</strong> di pojok kanan atas.</p></div>
+                </div>
+            `;
+        }
+        else if (currentAdminSection === 'sendkey') {
+            let userSelectHtml = `<select id="keyUserSelect" style="margin-bottom:15px; padding:12px;" onchange="loadUserTransactions()"><option value="">Pilih User</option>`;
+            for (let [uname, u] of Object.entries(users)) if (uname !== 'alfarez') userSelectHtml += `<option value="${uname}">${uname} (Rp ${(u.balance||0).toLocaleString()})</option>`;
+            userSelectHtml += `</select><div id="userTransactionsList"></div>`;
+            content = `<div class="card"><h3><i class="fas fa-key"></i> Kirim Key per Transaksi</h3><p>Pilih user, lalu klik transaksi yang sudah dibayar.</p>${userSelectHtml}</div>`;
+        }
+        else if (currentAdminSection === 'topup') {
+            let topupHtml = pendingTopups.length === 0 ? '<p>Tidak ada request topup</p>' : pendingTopups.map(t => `<div style="border:1px solid #2a3448; border-radius:20px; padding:16px; margin:12px 0;"><div><strong>${t.user_id}</strong></div><div>Rp ${(t.amount||0).toLocaleString()}</div><div>${t.note || '-'}</div><div>Bukti: ${t.proof_image ? '<a href="#" onclick="showProof(\''+t.proof_image+'\')">Lihat Foto</a>' : '-'}</div><button onclick="approveTopup('${t.id}', '${t.user_id}', ${t.amount})" style="background:#00ff88;">✅ Approve</button><button onclick="rejectTopup('${t.id}')" class="btn-danger">❌ Reject</button></div>`).join('');
+            content = `<div class="card"><h3><i class="fas fa-wallet"></i> Request Topup</h3>${topupHtml}</div>`;
+        }
+        else if (currentAdminSection === 'purchases') {
+            let purchaseHtml = pendingPurchases.length === 0 ? '<p>Tidak ada pembelian pending</p>' : pendingPurchases.map(p => `<div style="border:1px solid #2a3448; border-radius:20px; padding:16px; margin:12px 0;"><div><strong>${p.product} - ${p.duration}</strong></div><div>Harga: Rp ${(p.price||0).toLocaleString()}</div><div>Nama: ${p.name_wa} | No: ${p.phone}</div><div>Kode Unik: <strong style="color:#00ff88;">${p.random_code}</strong></div><div class="timestamp">${p.created_at ? new Date(p.created_at).toLocaleString('id-ID') : '-'}</div><button onclick="approvePurchase('${p.id}')" style="background:#00ff88;">✅ Approve & Beri Key</button></div>`).join('');
+            content = `<div class="card"><h3><i class="fas fa-shopping-cart"></i> Pembelian Cheat Pending</h3>${purchaseHtml}</div>`;
+        }
+        else if (currentAdminSection === 'prices') {
+            let priceHtml = '';
+            for (let [product, durations] of Object.entries(CHEATS)) {
+                priceHtml += `<div style="margin-bottom:25px; padding:15px; background:#0a101c; border-radius:20px;"><h4 style="margin-bottom:10px;">${product}</h4>`;
+                for (let [dur, price] of Object.entries(durations)) {
+                    priceHtml += `<div style="display:flex; gap:10px; margin:8px 0; align-items:center;"><span style="width:80px;">${dur}</span><input type="number" id="price_${product}_${dur}" value="${price}" style="width:150px; margin:0;"><button onclick="updatePrice('${product}', '${dur}', document.getElementById('price_${product}_${dur}').value)">Update</button></div>`;
+                }
+                priceHtml += `</div>`;
+            }
+            content = `<div class="card"><h3><i class="fas fa-dollar-sign"></i> Setting Harga Cheat</h3>${priceHtml}</div>`;
+        }
+        else if (currentAdminSection === 'balance') {
+            let balanceHtml = '<div class="admin-table"><table><thead><tr><th>Username</th><th>Balance</th><th>Aksi</th></tr></thead><tbody>';
+            for (let [uname, u] of Object.entries(users)) balanceHtml += `<tr><td>${uname} ${u.role === 'admin' ? '👑' : ''}</td><td>Rp ${(u.balance || 0).toLocaleString()}</td><td><button onclick="addBalanceManual('${uname}')">+ Tambah</button></td></tr>`;
+            balanceHtml += `</tbody>}</div>`;
+            balanceHtml += `<div style="margin-top:20px; padding:20px; background:#0a101c; border-radius:20px;"><h4>Tambah Balance Manual</h4><select id="adminUserSelect">${Object.keys(users).map(u=>`<option value="${u}">${u}</option>`)}</select><input type="number" id="adminBalanceAmount" placeholder="Nominal"><button onclick="adminAddBalance()">Tambah Balance</button></div>`;
+            content = `<div class="card"><h3><i class="fas fa-coins"></i> Setting Saldo User</h3>${balanceHtml}</div>`;
+        }
+        else if (currentAdminSection === 'history') {
+            let historyHtml = '<div class="admin-table"><table><thead><tr><th>User</th><th>Produk</th><th>Durasi</th><th>Harga</th><th>Status</th><th>Key</th><th>Waktu</th></tr></thead><tbody>';
+            allPurchases.forEach(p => { historyHtml += `<tr><td>${p.user_id}</td><td>${p.product}</td><td>${p.duration}</td><td>Rp ${(p.price||0).toLocaleString()}</td><td class="${p.status === 'approved' ? 'status-approved' : 'status-pending'}">${p.status}</td><td>${p.key_given || '-'}</td><td style="font-size:11px">${p.created_at ? new Date(p.created_at).toLocaleString('id-ID') : '-'}</td></tr>`; });
+            historyHtml += `</tbody>}</div>`;
+            content = `<div class="card"><h3><i class="fas fa-history"></i> Riwayat Semua Pembelian</h3>${historyHtml}</div>`;
+        }
+        
+        document.getElementById('mainContent').innerHTML = `
+            ${renderAdminMenuButton()}
+            <div class="card" style="background: linear-gradient(145deg, #0a1020, #050810); margin-top:20px;">
+                <h2 style="font-size:24px;"><i class="fas fa-crown" style="color:#00ff88;"></i> Admin Panel</h2>
+                <p>Selamat datang, ${currentUser.username}</p>
+                <button onclick="logout()" class="btn-danger" style="margin-top:16px;">Logout Admin</button>
+            </div>
+            ${content}
+        `;
+    }
+    
+    window.updatePrice = async function(product, duration, newPrice) {
+        await db.ref(`cheat_prices/${product}/${duration}`).set(parseInt(newPrice));
+        CHEATS[product][duration] = parseInt(newPrice);
+        showNotification(`Harga ${product} - ${duration} diupdate`);
+    };
+    
+    window.loadUserTransactions = async function() {
+        const username = document.getElementById('keyUserSelect').value;
+        if (!username) { document.getElementById('userTransactionsList').innerHTML = ''; return; }
+        const purchases = [];
+        const snapshot = await db.ref('purchases').once('value');
+        snapshot.forEach(child => { const p = child.val(); if (p.user_id === username && p.status === 'pending') purchases.push({ id: child.key, ...p }); });
+        if (purchases.length === 0) { document.getElementById('userTransactionsList').innerHTML = '<p>Tidak ada transaksi pending</p>'; return; }
+        let html = '';
+        purchases.forEach(p => { html += `<div class="transaction-item" onclick="selectTransaction('${p.id}', '${p.product}', '${p.duration}')"><strong>${p.product} - ${p.duration}</strong><br>Harga: Rp ${(p.price||0).toLocaleString()}<br>Kode: ${p.random_code}<br><span class="timestamp">${p.created_at ? new Date(p.created_at).toLocaleString('id-ID') : '-'}</span></div>`; });
+        document.getElementById('userTransactionsList').innerHTML = html;
+    };
+    
+    window.selectTransaction = function(id, product, duration) {
+        const key = prompt(`Masukkan Key untuk ${product} - ${duration}:`);
+        if (key) sendKeyToTransaction(id, key);
+    };
+    
+    async function sendKeyToTransaction(id, key) {
+        await db.ref(`purchases/${id}/key_given`).set(key);
+        await db.ref(`purchases/${id}/status`).set('approved');
+        showNotification(`✅ Key "${key}" berhasil dikirim!`);
+        renderAdminDashboard();
+    }
+    
+    window.showProof = function(base64) { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="modal-content"><img src="${base64}" style="width:100%; border-radius:20px;"><button onclick="this.parentElement.parentElement.remove()">Tutup</button></div>`; document.body.appendChild(m); };
+    window.addBalanceManual = async function(username) { let nominal = prompt("Nominal tambahan (Rp):"); if (!nominal) return; const snap = await db.ref(`users/${username}/balance`).once('value'); await db.ref(`users/${username}/balance`).set((snap.val() || 0) + parseInt(nominal)); showNotification(`Balance ${username} +Rp${parseInt(nominal).toLocaleString()}`); renderAdminDashboard(); };
+    window.adminAddBalance = async function() { const username = document.getElementById('adminUserSelect').value, nominal = parseInt(document.getElementById('adminBalanceAmount').value); if (!username || !nominal) return alert("Pilih user & nominal"); const snap = await db.ref(`users/${username}/balance`).once('value'); await db.ref(`users/${username}/balance`).set((snap.val()||0) + nominal); showNotification("Berhasil tambah balance!"); renderAdminDashboard(); };
+    window.approveTopup = async function(id, username, amount) { await db.ref(`transactions/${id}/status`).set('approved'); const snap = await db.ref(`users/${username}/balance`).once('value'); await db.ref(`users/${username}/balance`).set((snap.val()||0) + amount); showNotification("✅ Topup approved!"); renderAdminDashboard(); };
+    window.rejectTopup = async function(id) { await db.ref(`transactions/${id}/status`).set('rejected'); showNotification("❌ Topup ditolak!"); renderAdminDashboard(); };
+    window.approvePurchase = async function(id) { const key = prompt("Masukkan Key untuk pembelian ini:"); if (!key) return; await db.ref(`purchases/${id}/key_given`).set(key); await db.ref(`purchases/${id}/status`).set('approved'); showNotification("✅ Pembelian disetujui!"); renderAdminDashboard(); };
+    
+    function renderLoginPage() {
+        document.getElementById('mainContent').innerHTML = `
+            <div class="card" style="max-width: 450px; margin: 40px auto; text-align: center;">
+                <i class="fas fa-user-astronaut" style="font-size: 65px; color: #00ff88; margin-bottom: 20px;"></i>
+                <div class="auth-toggle"><span id="loginTab" class="active" onclick="toggleAuth('login')">Login</span><span id="registerTab" onclick="toggleAuth('register')">Daftar</span></div>
+                <div id="loginPanel" class="auth-panel active"><input type="text" id="loginUser" placeholder="Username"><input type="password" id="loginPass" placeholder="Password"><button onclick="login()" style="width:100%;">Login</button></div>
+                <div id="registerPanel" class="auth-panel"><input type="text" id="regUser" placeholder="Username"><input type="password" id="regPass" placeholder="Password"><button onclick="register()" style="width:100%;">Buat Akun</button></div>
+            </div>
+        `;
+    }
+    
+    window.toggleAuth = function(type) {
+        const lt = document.getElementById('loginTab'), rt = document.getElementById('registerTab'), lp = document.getElementById('loginPanel'), rp = document.getElementById('registerPanel');
+        if (type === 'login') { lt.classList.add('active'); rt.classList.remove('active'); lp.classList.add('active'); rp.classList.remove('active'); }
+        else { lt.classList.remove('active'); rt.classList.add('active'); lp.classList.remove('active'); rp.classList.add('active'); }
+    };
+    
+    async function register() { const u = document.getElementById('regUser').value.trim(), p = document.getElementById('regPass').value.trim(); if (!u || !p) return alert("Isi semua!"); if ((await db.ref(`users/${u}`).once('value')).exists()) return alert("Username sudah dipakai!"); await db.ref(`users/${u}`).set({ username: u, password: p, balance: 0, role: 'user' }); showNotification("Registrasi berhasil!"); toggleAuth('login'); }
+    async function login() { const u = document.getElementById('loginUser').value.trim(), p = document.getElementById('loginPass').value.trim(); const data = (await db.ref(`users/${u}`).once('value')).val(); if (!data || data.password !== p) return alert("Username atau password salah!"); currentUser = { username: u, balance: data.balance || 0, role: data.role || 'user' }; await renderNavbar(); if (currentUser.role === 'admin') renderAdminDashboard(); else renderUserDashboard(); }
+    async function logout() { currentUser = null; await renderNavbar(); renderLoginPage(); }
+    
+    function renderUserDashboard() {
+        let html = '';
+        for (let [name, durations] of Object.entries(CHEATS)) {
+            let items = '';
+            for (let [dur, price] of Object.entries(durations)) {
+                items += `<div class="duration-item"><span><i class="fas fa-clock"></i> ${dur}</span><span class="price">Rp ${price.toLocaleString()}</span><div><button onclick="event.stopPropagation(); showBuyForm('${name}', '${dur}', ${price})">Beli</button><button class="wishlist-btn" onclick="event.stopPropagation(); toggleWishlist('${name}', '${dur}', ${price}, this)"><i class="far fa-heart"></i></button></div></div>`;
+            }
+            html += `<div class="cheat-card" onclick="toggleCheat(this)"><div class="cheat-header"><div class="cheat-header-left"><i class="fas fa-gamepad"></i> ${name}</div></div><div class="cheat-body"><div class="cheat-body-inner">${items}</div></div></div>`;
+        }
+        document.getElementById('mainContent').innerHTML = `<div class="card"><h2>Selamat datang, ${currentUser.username}!</h2><p>Klik kartu cheat untuk melihat harga & durasi. <i class="far fa-heart" style="color:#ff3366;"></i> = Wishlist</p></div><div class="grid">${html}</div><div id="buyModalContainer"></div>`;
+    }
+    
+    window.toggleCheat = function(el) { el.classList.toggle('active'); };
+    window.showBuyForm = function(product, duration, price) { 
+        if ((currentUser.balance || 0) < price) return alert("Saldo kurang! Topup dulu."); 
+        document.getElementById('buyModalContainer').innerHTML = `<div class="modal" id="buyModal"><div class="modal-content"><h3>Beli ${product} - ${duration}</h3><p>Harga: <strong class="price">Rp ${price.toLocaleString()}</strong></p><input type="text" id="buyerName" placeholder="Nama lengkap" required><input type="tel" id="buyerPhone" placeholder="Nomor WA" required><button onclick="confirmPurchase('${product}', '${duration}', ${price})" style="width:100%;">Konfirmasi Pembelian</button><button onclick="closeModal()" class="btn-danger">Batal</button></div></div>`; 
+    };
+    
+    window.confirmPurchase = async function(product, duration, price) { 
+        const name = document.getElementById('buyerName').value.trim(); 
+        const phone = document.getElementById('buyerPhone').value.trim(); 
+        if (!name || !phone) return alert("Isi nama dan nomor WA!"); 
+        
+        const randomCode = Math.floor(100 + Math.random() * 900); 
+        const newBalance = currentUser.balance - price; 
+        
+        // Update balance
+        await db.ref(`users/${currentUser.username}/balance`).set(newBalance); 
+        currentUser.balance = newBalance; 
+        
+        // SAVE PURCHASE TO DATABASE - FIXED!
+        const purchaseData = {
+            user_id: currentUser.username, 
+            product: product, 
+            duration: duration, 
+            price: price, 
+            random_code: randomCode, 
+            name_wa: name, 
+            phone: phone, 
+            status: 'pending', 
+            created_at: new Date().toISOString()
+        };
+        
+        console.log("Saving purchase:", purchaseData);
+        const newPurchaseRef = db.ref('purchases').push();
+        await newPurchaseRef.set(purchaseData);
+        
+        showNotification(`✅ Pesanan masuk! Kode: ${randomCode}. Menunggu admin approve.`);
+        closeModal(); 
+        await renderNavbar(); 
+        renderUserDashboard(); 
+    };
+    
+    window.showTopupPage = function() { 
+        selectedPayment = null; 
+        document.getElementById('mainContent').innerHTML = `<div class="card" style="max-width: 500px; margin: 0 auto;"><h2>Topup Saldo</h2><p>Transfer ke: <strong style="color:#00ff88">087760337535</strong></p><div id="paymentOptions">${Object.keys(PAYMENTS).map(m => `<div class="payment-option" onclick="selectPayment('${m}')" data-method="${m}"><i class="fas ${PAYMENTS[m].icon}"></i><div><strong>${m}</strong><br>${PAYMENTS[m].number}</div></div>`).join('')}</div><div id="selectedPaymentDisplay"></div><div style="display:flex; flex-wrap:wrap; gap:10px;">${[30,50,100,150,200,250,300,350,400].map(n => `<button onclick="setNominal(${n*1000})">Rp${n}k</button>`).join('')}</div><input type="number" id="amountTopup" placeholder="Nominal (min 10rb)"><input type="text" id="payerName" placeholder="Nama lengkap"><input type="tel" id="payerPhone" placeholder="Nomor WA"><input type="file" id="proofImage" accept="image/*"><div id="previewImg"></div><button onclick="sendTopupRequest()" class="topup-btn" style="width:100%;">Kirim Request Topup</button><button onclick="renderUserDashboard()">Kembali</button></div>`; 
+        document.getElementById('proofImage').onchange = function(e) { const f = e.target.files[0]; if (f) { const r = new FileReader(); r.onload = (ev) => document.getElementById('previewImg').innerHTML = `<img src="${ev.target.result}" style="max-width:100%; border-radius:16px; margin-top:10px;">`; r.readAsDataURL(f); } }; 
+    };
+    
+    window.selectPayment = function(m) { selectedPayment = m; document.querySelectorAll('.payment-option').forEach(el => el.classList.remove('selected')); document.querySelector(`.payment-option[data-method="${m}"]`).classList.add('selected'); document.getElementById('selectedPaymentDisplay').innerHTML = `<div style="background:#00ff8822; padding:10px; border-radius:16px;">Metode: ${m}</div>`; };
+    window.setNominal = function(v) { document.getElementById('amountTopup').value = v; };
+    
+    window.sendTopupRequest = async function() { 
+        if (!selectedPayment) return alert("Pilih metode pembayaran!"); 
+        let amt = parseInt(document.getElementById('amountTopup').value); 
+        const name = document.getElementById('payerName').value.trim(); 
+        const phone = document.getElementById('payerPhone').value.trim(); 
+        const file = document.getElementById('proofImage').files[0]; 
+        if (!amt || amt < 10000) return alert("Minimal Rp10.000!"); 
+        if (!name || !phone) return alert("Isi nama & nomor WA!"); 
+        if (!file) return alert("Upload bukti transfer (foto)!"); 
+        
+        const reader = new FileReader(); 
+        reader.onload = async function(e) { 
+            await db.ref('transactions').push().set({ 
+                user_id: currentUser.username, 
+                amount: amt, 
+                status: 'pending', 
+                note: `${name} - ${phone} - ${selectedPayment}`, 
+                proof_image: e.target.result, 
+                created_at: new Date().toISOString() 
+            }); 
+            showNotification("Request topup terkirim! Menunggu admin approve."); 
+            renderUserDashboard(); 
+            renderNavbar(); 
+        }; 
+        reader.readAsDataURL(file); 
+    };
+    
+    window.closeModal = function() { const modal = document.querySelector('.modal'); if (modal) modal.remove(); };
+    
+    window.showMyKeys = async function() {
+        const purchases = []; 
+        const snapshot = await db.ref('purchases').once('value');
+        snapshot.forEach(child => { 
+            const p = child.val(); 
+            if (p.user_id === currentUser.username && p.status === 'approved' && p.key_given) purchases.push(p); 
+        });
+        let html = `<div class="modal" id="keysModal"><div class="modal-content"><h2><i class="fas fa-key"></i> Key Saya</h2>`;
+        if (purchases.length === 0) html += `<p>Belum ada key yang diberikan admin</p>`;
+        else purchases.forEach(p => { html += `<div class="key-item"><div><strong>${p.product}</strong> - ${p.duration}<div class="timestamp">${p.created_at ? new Date(p.created_at).toLocaleString('id-ID') : '-'}</div></div><div><span class="key-code">${p.key_given}</span><button class="copy-btn" onclick="copyToClipboard('${p.key_given}')">Salin</button></div></div>`; });
+        html += `<button class="back-btn" onclick="closeModalAndBack()">Kembali</button></div></div>`;
+        document.body.insertAdjacentHTML('beforeend', html);
+        const userMenu = document.getElementById('userDropdown');
+        if (userMenu) userMenu.style.display = 'none';
+    };
+    
+    window.showHistory = async function() {
+        const purchases = []; 
+        const snapshot = await db.ref('purchases').once('value');
+        snapshot.forEach(child => { 
+            const p = child.val(); 
+            if (p.user_id === currentUser.username) purchases.push(p); 
+        });
+        purchases.sort((a,b)=> (b.created_at||'').localeCompare(a.created_at||''));
+        let html = `<div class="modal" id="historyModal"><div class="modal-content"><h2><i class="fas fa-history"></i> Riwayat Pembelian</h2><div class="admin-table">\n<table><thead><tr><th>Produk</th><th>Harga</th><th>Status</th><th>Waktu</th></tr></thead><tbody>`;
+        purchases.forEach(p => { html += `<tr><td>${p.product} ${p.duration}</td><td>Rp ${(p.price||0).toLocaleString()}</td><td class="${p.status === 'approved' ? 'status-approved' : 'status-pending'}">${p.status === 'approved' ? '✅ Approved' : '⏳ Pending'}</td><td style="font-size:11px">${p.created_at ? new Date(p.created_at).toLocaleString('id-ID') : '-'}</td></tr>`; });
+        html += `</tbody></table></div><button class="back-btn" onclick="closeModalAndBack()">Kembali</button></div></div>`;
+        document.body.insertAdjacentHTML('beforeend', html);
+        const userMenu = document.getElementById('userDropdown');
+        if (userMenu) userMenu.style.display = 'none';
+    };
+    
+    window.copyToClipboard = function(text) { navigator.clipboard.writeText(text); showNotification("Key disalin!"); };
+    window.closeModalAndBack = function() { const modal = document.querySelector('.modal'); if (modal) modal.remove(); if (currentUser?.role === 'admin') renderAdminDashboard(); else if (currentUser) renderUserDashboard(); };
+    
+    initDB().then(() => { renderLoginPage(); renderNavbar(); });
+</script>
+</body>
+</html>
